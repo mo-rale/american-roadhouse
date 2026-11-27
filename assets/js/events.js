@@ -45,6 +45,8 @@ if (dlg && form) {
     const { error } = await supabase.rpc('submit_inquiry', { p_kind: 'event', p_full_name: name, p_phone: phone, p_email: email, p_details: details });
     btn.disabled = false;
     if (error) {
+      const taken = /^(SLOT_FULL|BAD_DATES):\s*(.+)$/.exec(error.message || '');
+      if (taken) { errBox.textContent = taken[2]; form.__refreshSlots?.(); return; }
       errBox.textContent = /RATE_LIMIT/.test(error.message) ? 'Too many requests right now. Please call 0915 875 4860.' : 'Sorry, we could not send your request. Please try again or call 0915 875 4860.';
       return;
     }

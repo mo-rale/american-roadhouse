@@ -338,11 +338,13 @@ const RES = {
   },
   rooms: {
     label: 'Room rates', noun: 'room rate', table: 'room_rates', select: '*', admin: true, order: ['sort_order', 'name'],
-    columns: [['Room', (r) => esc(r.name)], ['Per night', (r) => `<span class="price" data-pricecell>${peso(r.price_per_night)}</span>`]],
+    columns: [['Room', (r) => esc(r.name)], ['Per night', (r) => `<span class="price" data-pricecell>${peso(r.price_per_night)}</span>`], ['How many', (r) => esc(String(r.units ?? 1))]],
+    note: '"How many rooms of this type" controls online booking: once that many are booked for a night, the date is closed on the website. Set it to 0 to close a room type for online booking.',
     toggles: [{ key: 'is_active', label: 'Active' }],
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, max: 120 },
       { key: 'price_per_night', label: 'Price per night (PHP)', type: 'price', required: true },
+      { key: 'units', label: 'How many rooms of this type', type: 'int', def: 1 },
       { key: 'image_url', label: 'Photo', type: 'image', span2: true },
       { key: 'description', label: 'Description', type: 'textarea', max: 500, span2: true },
       { key: 'sort_order', label: 'Sort order', type: 'int', def: 0 },
@@ -515,7 +517,7 @@ function startApp() {
 
 // screens that live under a top tab, shown as a row of sub-tabs
 const MENU_SUB = [['menu', 'Items'], ['sections', 'Sections'], ['extras', 'Extras'], ['options', 'Sizes & flavors']];
-const WEB_SUB = [['hometext', 'Home text'], ['highlights', 'Menu highlights'], ['features', 'Why choose us'], ['places', 'Places near me'], ['faqs', 'FAQ'], ['slideshow', 'Slideshow'], ['gallery', 'Gallery'], ['guests', 'Special guests']];
+const WEB_SUB = [['hometext', 'Home text'], ['notice', 'Notice'], ['highlights', 'Menu highlights'], ['features', 'Why choose us'], ['places', 'Places near me'], ['faqs', 'FAQ'], ['slideshow', 'Slideshow'], ['gallery', 'Gallery'], ['guests', 'Special guests']];
 const SERVICES_SUB = [['massage', 'Massage'], ['transport', 'Transportation']];
 const TAB_GROUP = {};
 MENU_SUB.forEach(([k]) => { TAB_GROUP[k] = 'menu'; });
@@ -538,6 +540,7 @@ function showTab(tab) {
   if (tab === 'staff') return loadStaff();
   if (tab === 'delivery') return loadDelivery();
   if (tab === 'hometext') return loadHomeText();
+  if (tab === 'notice') return loadNotice();
   return loadResource(tab);
 }
 
@@ -719,7 +722,7 @@ function refreshTab(tab = S.tab) {
   if (isInqTab(tab)) return loadInquiries();
   if (tab === 'history') return loadHistory();
   if (tab === 'staff') return loadStaff();
-  if (tab === 'delivery') return;   // a settings form: never reload it under someone who is typing
+  if (tab === 'delivery' || tab === 'notice') return;   // a settings form: never reload it under someone who is typing
   return loadResource(tab);
 }
 
@@ -841,6 +844,8 @@ function renderInqSubtabs() {
   }).join('');
 }
 
+const HOLDS_SLOT = ['booking', 'table', 'event'];
+
 function inquiryCard(i) {
   const details = Object.entries(i.details || {})
     .map(([k, v]) => `<div><span>${esc(DETAIL_LABEL[k] || k)}</span><strong>${esc(v)}</strong></div>`).join('');
@@ -849,6 +854,8 @@ function inquiryCard(i) {
     <div class="o-meta">${ago(i.created_at)}<br><strong>${esc(i.full_name)}</strong> · <a href="tel:${esc(i.phone.replace(/\s/g, ''))}">${esc(i.phone)}</a>
       ${i.email ? `<br><a href="mailto:${esc(i.email)}">${esc(i.email)}</a>` : ''}</div>
     ${details ? `<div class="o-items kv">${details}</div>` : ''}
+    ${HOLDS_SLOT.includes(i.kind) ? `<p class="hold-line ${i.cancelled ? 'free' : ''}"><span>${i.cancelled ? 'Cancelled. This slot is open again.' : 'Holding this slot.'}</span>
+      <button type="button" class="btn-xs ${i.cancelled ? '' : 'danger'}" data-ihold="${esc(i.id)}">${i.cancelled ? 'Restore booking' : 'Cancel booking'}</button></p>` : ''}
     <div class="o-actions">
       ${Object.keys(INQ_STATUS).map((s) => `<button type="button" class="btn-xs" data-istatus="${s}" data-id="${esc(i.id)}" ${s === i.status ? 'aria-current="true" disabled' : ''}>${INQ_STATUS[s]}</button>`).join('')}
       ${isAdmin() ? `<button type="button" class="btn-xs danger" data-idelete="${esc(i.id)}">Delete</button>` : ''}
@@ -863,8 +870,10 @@ function renderInquiries() {
         <button type="button" class="btn-xs" id="isound-btn" data-sound="1"></button>
         <button type="button" class="btn-xs" data-push="1">${esc(pushLabel())}</button></div></div>
       <div id="rng-inquiries">${rangeBar('inquiries')}</div>${purgeBar('inquiries')}
+      <div id="i-slots"></div>
       <div id="i-body"></div>`;
   }
+  renderSlotTools();
   renderInqSubtabs();
   const isb = $('isound-btn');
   isb.textContent = S.sound ? 'Sound: on' : 'Sound: off';
@@ -882,6 +891,55 @@ function renderInquiries() {
     ? `<div class="order-grid">${list.map(inquiryCard).join('')}</div>`
     : `<div class="empty"><strong>${q ? 'No inquiries match your search' : 'No inquiries here'}</strong>${q ? 'Try a different name or phone number.' : hasRange('inquiries') ? 'No inquiries were received in this date range.' : S.isub === 'massage' ? 'Massage requests from the Services page will appear here automatically.' : S.isub === 'event' ? 'Event and gathering requests from the Services page will appear here automatically.' : S.isub === 'transport' ? 'Motorcycle rental and airport pick-up requests from the Services page will appear here automatically.' : 'Room bookings, table reservations and messages from the website will appear here automatically.'}</div>`;
   S.fresh.clear();
+}
+
+/* Booking and Events: how to enter phone or walk-in bookings, and (admins) how much can be booked online */
+async function renderSlotTools() {
+  const host = $('i-slots');
+  if (!host) return;
+  const show = S.isub === 'booking' || S.isub === 'event';
+  host.hidden = !show;
+  if (!show || host.dataset.sub === S.isub) return;
+  const sub = host.dataset.sub = S.isub;
+  const links = sub === 'event' ? [['services.html', 'Add an event']] : [['booking.html', 'Add a room booking'], ['contact.html?tab=table', 'Add a table reservation']];
+  host.innerHTML = `<p class="slot-help">Add phone, walk-in and other-app bookings too, so those dates close on the website:
+    ${links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join(' · ')}. To free a slot, press <strong>Cancel booking</strong> on its card.</p><div class="limits-host"></div>`;
+  if (!isAdmin()) return;
+  const box = host.querySelector('.limits-host');
+  const { data: c, error } = await supabase.from('booking_settings').select('*').single();
+  if (error || host.dataset.sub !== sub) return;
+  const t = (v) => String(v).slice(0, 5);
+  box.innerHTML = `<details class="slot-limits"><summary>Booking limits</summary><form>
+    ${sub === 'event'
+    ? `<label>Events per venue per day<input type="number" name="events_per_day" min="0" max="20" value="${c.events_per_day}" required></label>`
+    : `<label>First table time<input type="time" name="table_first" value="${t(c.table_first)}" required></label>
+       <label>Last table time<input type="time" name="table_last" value="${t(c.table_last)}" required></label>
+       <label>Minutes between times<select name="table_step_min">${[30, 60, 90, 120].map((v) => `<option ${v === c.table_step_min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+       <label>Reservations per time<input type="number" name="tables_per_slot" min="0" max="200" value="${c.tables_per_slot}" required></label>`}
+    <button type="submit" class="btn btn-primary btn-sm">Save limits</button></form>
+    <p class="slot-help">The number of rooms of each type is set under Room rates.</p></details>`;
+  box.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const patch = Object.fromEntries(new FormData(e.target));
+    ['events_per_day', 'tables_per_slot', 'table_step_min'].forEach((k) => { if (k in patch) patch[k] = Number(patch[k]); });
+    if (patch.table_first > patch.table_last) { toast('The first table time must be before the last one.', 'error'); return; }
+    const res = await supabase.from('booking_settings').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', true).select();
+    if (res.error || !res.data?.length) toast(res.error ? friendlyError(res.error) : 'Not saved.', 'error'); else toast('Booking limits saved.');
+  });
+}
+
+async function toggleHold(id) {
+  const i = inquiries.find((x) => x.id === id);
+  if (!i) return;
+  if (!i.cancelled) {
+    const ok = await confirmDialog(`Cancel the booking for ${i.full_name}?`, 'The date or time opens again on the website.', 'Cancel booking');
+    if (!ok) return;
+  }
+  const { error } = await supabase.from('inquiries').update({ cancelled: !i.cancelled }).eq('id', id);
+  const taken = /(SLOT_FULL|BAD_DATES|BAD_TIME):\s*(.+)$/.exec(error?.message || '');
+  if (error) toast(taken ? `Cannot restore: ${taken[2]}` : friendlyError(error), 'error');
+  else toast(i.cancelled ? 'Booking restored.' : 'Booking cancelled. The slot is open again.');
+  loadInquiries();
 }
 
 async function setInquiryStatus(id, status) {
@@ -1714,6 +1772,38 @@ async function saveHomeText(form) {
   }
 }
 
+/* ---------- website notice (maintenance and the like) ---------- */
+async function loadNotice() {
+  try {
+    const { data: n, error } = await supabase.from('site_notice').select('*').maybeSingle();
+    if (error) throw error;
+    if (!n) throw new Error('The notice is not set up yet. Run migration 0040 in Supabase first.');
+    if (S.tab !== 'notice') return;
+    const off = isAdmin() ? '' : 'disabled';
+    $('st-panel').innerHTML = `${menuSubtabs('notice')}<div class="st-toolbar"><h2 style="font-size:22px;">Website notice</h2>
+        <div class="tool-right">${onOff(n.enabled, 'Showing on the website', 'Hidden')}${isAdmin() ? '' : '<span class="badge">View only. Administrators manage this.</span>'}</div></div>
+      <p class="count-line" style="text-transform:none;letter-spacing:0;margin-bottom:14px;">A small card that visitors see on every page and can close. Use it for maintenance or an announcement.</p>
+      <form id="notice-form" class="notice-form">
+        <label class="notice-switch"><input type="checkbox" name="enabled" ${n.enabled ? 'checked' : ''} ${off}> Show the notice on the website</label>
+        <label>Title<input type="text" name="title" maxlength="80" required value="${esc(n.title)}" ${off}></label>
+        <label>Message<textarea name="message" rows="3" maxlength="300" required ${off}>${esc(n.message)}</textarea></label>
+        ${isAdmin() ? '<p><button type="submit" class="btn btn-primary">Save notice</button></p>' : ''}
+      </form>`;
+    $('notice-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      const patch = { enabled: f.enabled.checked, title: f.title.value.trim(), message: f.message.value.trim() };
+      if (!patch.title || !patch.message) { toast('Please enter a title and a message.', 'error'); return; }
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true;
+      const res = await supabase.from('site_notice').update(patch).eq('id', true).select();
+      if (res.error || !res.data?.length) { btn.disabled = false; toast(res.error ? friendlyError(res.error) : 'Not saved.', 'error'); return; }
+      toast(patch.enabled ? 'Saved. The notice is showing on the website.' : 'Saved. The notice is hidden.');
+      loadNotice();
+    });
+  } catch (err) { if (S.tab === 'notice') panelError(err, loadNotice); }
+}
+
 /* ---------- delivery fee settings ---------- */
 const DEL_FIELDS = [
   ['base_fee', 'Base fee (PHP)', 'Charged for the first kilometres, up to the distance below.'],
@@ -1957,6 +2047,7 @@ function init() {
     else if (t.dataset.isub) { S.isub = t.dataset.isub; S.ifilter = 'all'; renderInquiries(); }
     else if (t.dataset.istatus) setInquiryStatus(t.dataset.id, t.dataset.istatus);
     else if (t.dataset.idelete) deleteInquiry(t.dataset.idelete);
+    else if (t.dataset.ihold) toggleHold(t.dataset.ihold);
     else if (t.dataset.purge) purgeOld(t.dataset.purge);
     else if (t.dataset.hfilter) { S.hf = t.dataset.hfilter; S.hlimit = 30; renderHistory(); }
     else if (t.dataset.hmore) { S.hlimit += 30; renderHistory(); }

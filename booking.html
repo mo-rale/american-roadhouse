@@ -55,7 +55,7 @@
     <div class="section-heading reveal">
       <div class="eyebrow">BOOKING REQUEST</div>
       <h2>Tell Us About Your Stay</h2>
-      <p class="lede">Real-time availability isn&rsquo;t connected yet. Send your details below and our team will confirm by phone or email &ndash; or call us directly at <a href="tel:+639158754860" style="color:var(--wood);font-weight:600;">0915 875 4860</a>.</p>
+      <p class="lede">Pick your room, then choose from the dates that are still open. Our team will confirm by phone or email &ndash; or call us directly at <a href="tel:+639158754860" style="color:var(--wood);font-weight:600;">0915 875 4860</a>.</p>
     </div>
     <form data-inquiry-form novalidate>
       <input type="hidden" name="subject" value="New Booking Request &ndash; American Roadhouse">
@@ -64,7 +64,7 @@
       <div class="form-error"></div>
       <div class="grid-3" style="margin-bottom:18px;">
         <div class="field"><label for="bk-name">Full Name</label><input type="text" id="bk-name" name="full_name" required></div>
-        <div class="field"><label for="bk-phone">Phone Number</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="bk-phone" name="phone" inputmode="tel" pattern="[0-9+() -]{7,16}" minlength="7" maxlength="16" autocomplete="tel" required></div></div>
+        <div class="field"><label for="bk-phone">Phone Number</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="bk-phone" name="phone" inputmode="tel" pattern="[0-9+\(\) \-]{7,16}" minlength="7" maxlength="16" autocomplete="tel" required></div></div>
         <div class="field"><label for="bk-email">Email</label><input type="email" id="bk-email" name="email"></div>
       </div>
       <div class="grid-3" style="margin-bottom:18px;">
@@ -99,6 +99,7 @@
 <script src="components/footer.js"></script>
 <script src="assets/js/env.js" onerror="void 0"></script>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/availability.js"></script>
 <script src="assets/js/hero-slider.js" defer></script>
 <script type="module" src="assets/js/page-slides.js"></script>
 </body>

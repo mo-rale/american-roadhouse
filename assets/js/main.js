@@ -254,7 +254,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         p_details: details
       })
     });
-    if (!res.ok) throw new Error('Could not save request');
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.message || 'Could not save request');
+    }
   };
   document.querySelectorAll('form[data-inquiry-form]').forEach(form => {
     const submitBtn = form.querySelector('button[type="submit"]');
@@ -286,11 +289,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         checkOut.setCustomValidity('');
       }
       if (!form.checkValidity()){ form.reportValidity(); return; }
+      const slotProblem = form.__slotCheck?.();
+      if (slotProblem) {
+        if (errorBox) { errorBox.textContent = slotProblem; errorBox.classList.add('show'); errorBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        return;
+      }
       const originalLabel = submitBtn ? submitBtn.textContent : '';
       if (submitBtn){ submitBtn.disabled = true; submitBtn.textContent = 'Sending…'; }
       errorBox?.classList.remove('show');
       try {
-        const sendEmail = fetch('https://api.lazyforms.com/f/89ab48a8-441f-46c0-b290-e11613e782bf', {
+        const mailIt = () => fetch('https://api.lazyforms.com/f/89ab48a8-441f-46c0-b290-e11613e782bf', {
           method: 'POST',
           headers: { 'Accept': 'application/json' },
           body: new FormData(form)
@@ -299,15 +307,24 @@ document.addEventListener('DOMContentLoaded', async () => {
           const result = await res.json();
           if (!result.success) throw new Error(result.message || 'Submission failed');
         });
-        const [mail, saved] = await Promise.allSettled([sendEmail, saveInquiry(form)]);
-        if (saved.status === 'rejected') console.warn('Inquiry not saved to dashboard:', saved.reason);
-        // Success if the team was reached by at least one channel.
-        if (mail.status === 'rejected' && saved.status === 'rejected') throw mail.reason;
+        const subject = String(new FormData(form).get('subject') || '').toLowerCase();
+        if (subject.includes('booking') || subject.includes('table')) {
+          // A booking only counts once the database has held the slot; the email goes out after that.
+          await saveInquiry(form);
+          mailIt().catch((err) => console.warn('Email not sent:', err));
+        } else {
+          const [mail, saved] = await Promise.allSettled([mailIt(), saveInquiry(form)]);
+          if (saved.status === 'rejected') console.warn('Inquiry not saved to dashboard:', saved.reason);
+          // Success if the team was reached by at least one channel.
+          if (mail.status === 'rejected' && saved.status === 'rejected') throw mail.reason;
+        }
         form.style.display = 'none';
         form.parentElement.querySelector('.form-confirm')?.classList.add('show');
       } catch (err){
         if (errorBox){
-          errorBox.textContent = "Something went wrong sending your request - please try again, or call us at 0915 875 4860.";
+          const known = /^(SLOT_FULL|BAD_DATES|BAD_TIME|RATE_LIMIT|INVALID_[A-Z]+):\s*(.+)$/.exec(err?.message || '');
+          errorBox.textContent = known ? known[2] : "Something went wrong sending your request - please try again, or call us at 0915 875 4860.";
+          if (known) form.__refreshSlots?.();
           errorBox.classList.add('show');
         }
       } finally {
@@ -432,4 +449,41 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // landing straight on the order page: it cannot be used until the page is opened in the browser
   if (onOrderPage) document.addEventListener('DOMContentLoaded', () => build(false));
+})();
+
+/* Site notice (for example maintenance). Admins turn it on or off in the staff dashboard under Website > Notice.
+   If the setting cannot be read, nothing is shown. */
+(() => {
+  const KEY = 'ar_notice_closed';
+  const run = async () => {
+    const env = window.__ENV;
+    if (!env?.SUPABASE_URL || !env?.SUPABASE_ANON_KEY) return;
+    let n;
+    try {
+      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/site_notice?select=enabled,title,message,updated_at&limit=1`, {
+        cache: 'no-store', headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` },
+      });
+      if (!res.ok) return;
+      [n] = await res.json();
+    } catch { return; }
+    if (!n?.enabled) return;
+    // closing hides this version only: a changed or re-enabled notice shows again
+    try { if (sessionStorage.getItem(KEY) === n.updated_at) return; } catch { /* storage may be off */ }
+    const box = document.createElement('aside');
+    box.className = `maint-note${/order(\.html)?$/.test(location.pathname) ? ' on-order' : ''}`;
+    box.setAttribute('role', 'status');
+    const text = document.createElement('p');
+    const title = document.createElement('strong');
+    title.textContent = n.title;
+    text.append(title, n.message);
+    const close = document.createElement('button');
+    close.type = 'button'; close.textContent = '\u00d7'; close.setAttribute('aria-label', 'Close this notice');
+    close.addEventListener('click', () => {
+      box.remove();
+      try { sessionStorage.setItem(KEY, n.updated_at); } catch { /* ignore */ }
+    });
+    box.append(text, close);
+    document.body.appendChild(box);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

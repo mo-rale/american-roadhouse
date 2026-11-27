@@ -174,7 +174,7 @@
         <div class="form-error"></div>
         <div class="grid-3" style="margin-bottom:18px;">
           <div class="field"><label for="bk-name">Full Name</label><input type="text" id="bk-name" name="full_name" required></div>
-          <div class="field"><label for="bk-phone">Phone Number</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="bk-phone" name="phone" inputmode="tel" pattern="[0-9+() -]{7,16}" minlength="7" maxlength="16" autocomplete="tel" required></div></div>
+          <div class="field"><label for="bk-phone">Phone Number</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="bk-phone" name="phone" inputmode="tel" pattern="[0-9+\(\) \-]{7,16}" minlength="7" maxlength="16" autocomplete="tel" required></div></div>
           <div class="field"><label for="bk-email">Email</label><input type="email" id="bk-email" name="email"></div>
         </div>
         <div class="grid-3" style="margin-bottom:18px;">
@@ -212,7 +212,7 @@
         <div class="form-error"></div>
         <div class="grid-3" style="margin-bottom:18px;">
           <div class="field"><label for="tb-name">Full Name</label><input type="text" id="tb-name" name="full_name" required></div>
-          <div class="field"><label for="tb-phone">Phone Number</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="tb-phone" name="phone" inputmode="tel" pattern="[0-9+() -]{7,16}" minlength="7" maxlength="16" autocomplete="tel" required></div></div>
+          <div class="field"><label for="tb-phone">Phone Number</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="tb-phone" name="phone" inputmode="tel" pattern="[0-9+\(\) \-]{7,16}" minlength="7" maxlength="16" autocomplete="tel" required></div></div>
           <div class="field"><label for="tb-guests">Party Size</label><input type="number" id="tb-guests" name="party_size" min="1" value="2" required></div>
         </div>
         <div class="grid-3" style="margin-bottom:24px;">
@@ -238,7 +238,7 @@
         <div class="form-error"></div>
         <div class="grid-3" style="margin-bottom:18px;">
           <div class="field"><label for="ms-name">Name</label><input type="text" id="ms-name" name="full_name" required></div>
-          <div class="field"><label for="ms-phone">Phone</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="ms-phone" name="phone" inputmode="tel" pattern="[0-9+() -]{7,16}" minlength="7" maxlength="16" autocomplete="tel"></div></div>
+          <div class="field"><label for="ms-phone">Phone</label><div class="phone-input"><svg class="country-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 0h13l-3 4 3 4H5"/></svg><select name="country_code" aria-label="Country code"><option value="+63" selected>+63</option><option value="+1">+1</option><option value="+44">+44</option><option value="+61">+61</option><option value="+65">+65</option><option value="+81">+81</option></select><input type="tel" id="ms-phone" name="phone" inputmode="tel" pattern="[0-9+\(\) \-]{7,16}" minlength="7" maxlength="16" autocomplete="tel"></div></div>
           <div class="field"><label for="ms-email">Email</label><input type="email" id="ms-email" name="email" required></div>
         </div>
         <div class="field" style="margin-bottom:24px;">
@@ -261,6 +261,7 @@
 <script src="components/footer.js"></script>
 <script src="assets/js/env.js" onerror="void 0"></script>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/availability.js"></script>
 <script src="assets/js/hero-slider.js" defer></script>
 <script type="module" src="assets/js/page-slides.js"></script>
 </body>
